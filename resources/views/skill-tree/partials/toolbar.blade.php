@@ -16,7 +16,7 @@
     {{-- spinner while the image is being made --}}
     <button type="button" @click="downloadImage()" :disabled="saving" title="{{ __('treehelp.download') }}" aria-label="{{ __('treehelp.download') }}"
         class="flex size-8 items-center justify-center rounded-sm border border-zinc-700 bg-tree-frame text-white hover:bg-tree-hover hover:shadow-white disabled:cursor-wait">
-        <x-bi-download x-show="!saving" class="size-5" />
+        <x-bi-camera x-show="!saving" class="size-5" />
         <svg x-show="saving" x-cloak class="size-5 text-yellow-400 motion-safe:animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25" />
             <path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
