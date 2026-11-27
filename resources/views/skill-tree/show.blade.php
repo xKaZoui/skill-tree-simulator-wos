@@ -107,9 +107,9 @@
 
         {{-- Skill card --}}
         <div x-ref="card" x-show="tip.id !== null && card" x-cloak data-skill-card dir="{{ $dir }}"
-            class="skill-card fixed z-50 space-y-px rounded-xs border border-white bg-black/70 p-2 text-sm/4.5 tracking-normal shadow-lg backdrop-blur-xs ltr:font-light rtl:font-normal"
+            class="skill-card fixed top-0 left-0 z-50 space-y-px rounded-xs border border-white bg-black/70 p-2 text-sm/4.5 tracking-normal shadow-lg backdrop-blur-xs ltr:font-light rtl:font-normal"
             :class="[card?.textClass, tip.ready ? 'visible' : 'invisible', tip.pinned ? 'pointer-events-auto' : 'pointer-events-none']"
-            :style="`left:${tip.x}px;top:${tip.y}px`">
+            :style="`transform:translate(${tip.x}px,${tip.y}px)`">
             <template x-if="card">
                 <div>
                     {{-- name (Lv. x/max) + state --}}
