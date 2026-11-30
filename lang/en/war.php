@@ -18,6 +18,7 @@ return [
     'pm' => 'PM',
     'held_at' => 'War held on',
     'players_count' => ':count players',
+    'points' => 'pts',
     'show_sections' => 'Show faction & guild rankings',
     'hide_sections' => 'Hide faction & guild rankings',
     'show' => 'Show',

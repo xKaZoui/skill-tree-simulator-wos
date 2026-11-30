@@ -18,6 +18,7 @@ return [
     'pm' => 'م',
     'held_at' => 'أقيمت الحرب في',
     'players_count' => ':count لاعب',
+    'points' => 'نقطة',
     'show_sections' => 'إظهار ترتيب الفرق والكتائب',
     'hide_sections' => 'إخفاء ترتيب الفرق والكتائب',
     'show' => 'إظهار',

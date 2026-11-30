@@ -19,19 +19,19 @@
 
     {{-- rank, class, guild + name and faction symbol --}}
     <span class="flex min-w-0 flex-1 items-center gap-2 md:w-56 md:flex-none xl:w-war-lead {{ $big ? '' : 'xl:w-war-lead-wide' }}">
-        <span class="flex w-14 shrink-0 justify-center" dir="ltr" :aria-label="'#' + p.rank">
+        <span class="flex w-11 shrink-0 justify-center md:w-14" dir="ltr" :aria-label="'#' + p.rank">
             <template x-for="(d, i) in digits(p.rank)" :key="i">
-                <img :src="@js(asset('images/war/digits')) + '/' + d + '.webp'" alt="" class="h-10 w-auto">
+                <img :src="@js(asset('images/war/digits')) + '/' + d + '.webp'" alt="" class="h-8 w-auto md:h-10">
             </template>
         </span>
-        <img :src="@js(asset('images/war/classes')) + '/' + p.cls + '.webp'" :alt="@js(__('war.classes'))[p.cls]" width="46" height="46" class="size-11 shrink-0">
+        <img :src="@js(asset('images/war/classes')) + '/' + p.cls + '.webp'" :alt="@js(__('war.classes'))[p.cls]" width="46" height="46" class="size-9 shrink-0 md:size-11">
         <span class="min-w-0 flex-1">
             <span class="flex items-center justify-center gap-1.5 text-sm text-gray-400 xl:justify-start">
                 <img x-show="emblem(p.guild)" :src="emblem(p.guild)" alt="" width="18" height="18" class="size-4.5 rtl:order-last">
                 <x-bi-shield-fill x-show="! emblem(p.guild)" class="size-3.5 text-gray-500 rtl:order-last" aria-hidden="true" />
-                <span class="truncate" x-text="guildName(p.guild)"></span>
+                <span class="truncate" dir="auto" x-text="guildName(p.guild)"></span>
             </span>
-            <a :href="playerUrl(p.id)" class="block truncate text-center font-bold hover:underline xl:text-start" :class="p.rank === 1 && 'text-war-gold'" x-text="p.name"></a>
+            <a :href="playerUrl(p.id)" class="block truncate text-center font-bold hover:underline xl:text-start" dir="auto" :class="p.rank === 1 && 'text-war-gold'" x-text="p.name"></a>
         </span>
         <span class="hidden shrink-0 bg-current opacity-20 xl:block {{ $big ? 'size-14' : 'size-18 -my-3' }}" aria-hidden="true"
             :class="[style(p.faction).text, style(p.faction).mark]"></span>
@@ -48,10 +48,11 @@
     </span>
 
     {{-- total with the attack / support split, against the highest total --}}
-    <span class="shrink-0 md:order-last {{ $big ? 'w-32' : 'w-32 lg:w-44' }}">
+    <span class="shrink-0 md:order-last {{ $big ? 'w-24 md:w-32' : 'w-24 md:w-32 lg:w-44' }}">
         <span class="flex items-baseline gap-1.5 whitespace-nowrap" :class="gold(p, 'score') && 'text-war-gold text-shadow-gold'">
             <span class="text-xl font-bold" x-text="p.score"></span>
-            <span class="text-xxs font-bold uppercase" :class="! gold(p, 'score') && 'text-gray-300'">{{ __('war.stats.score') }}</span>
+            <span class="hidden text-xxs font-bold uppercase md:inline" :class="! gold(p, 'score') && 'text-gray-300'">{{ __('war.stats.score') }}</span>
+            <span class="text-xxs font-bold md:hidden" :class="! gold(p, 'score') && 'text-gray-300'">{{ __('war.points') }}</span>
         </span>
         <span class="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-war-line">
             <span class="flex h-full" :style="{ width: percent(p.score, view.max) }">
