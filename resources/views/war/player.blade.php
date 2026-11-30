@@ -72,14 +72,17 @@
                 @endphp
                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
                     {{-- weekly rank, with their rank related to their faction --}}
-                    <div class="{{ $tileClass }} relative border-s-3 {{ $factionBorder[$me['faction']] }}">
-                        <span class="absolute inset-e-2.5 top-2 inline-flex items-center gap-1.5 text-sm font-bold {{ $factionText[$me['faction']] }}"
-                            title="{{ __('war.player.faction_rank', ['rank' => $tiles['overall']['faction'], 'faction' => __('war.factions')[$me['faction']]]) }}">
-                            <img src="{{ asset("images/war/factions/icon-{$me['faction']}.webp") }}" alt="{{ __('war.factions')[$me['faction']] }}" width="64" height="64" class="size-5 rounded-xs">
-                            <span dir="ltr">#{{ $tiles['overall']['faction'] }}</span>
-                        </span>
+                    <div class="{{ $tileClass }} border-s-3 {{ $factionBorder[$me['faction']] }}">
                         <span class="flex items-center gap-1 text-xs whitespace-nowrap text-gray-400">@svg('bi-bar-chart-fill', 'size-3.5 shrink-0 text-war-gold', ['aria-hidden' => 'true']){{ __('war.player.weekly_rank') }}</span>
-                        <span class="mt-1.5 block text-center text-lg font-bold" dir="ltr">{{ $tiles['overall']['rank'] }} <span class="text-sm font-normal text-gray-400">/ {{ $of }}</span></span>
+                        {{-- weekly rank, then the rank inside their faction as a pill (wraps under it when the tile is narrow) --}}
+                        <span class="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                            <span class="text-lg font-bold" dir="ltr">{{ $tiles['overall']['rank'] }} <span class="text-sm font-normal text-gray-400">/ {{ $of }}</span></span>
+                            <span class="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-bold {{ ['bg-faction-light/15', 'bg-faction-dark/15', 'bg-faction-chaos/15'][$me['faction']] }} {{ $factionText[$me['faction']] }}"
+                                title="{{ __('war.player.faction_rank', ['rank' => $tiles['overall']['faction'], 'faction' => __('war.factions')[$me['faction']]]) }}">
+                                <img src="{{ asset("images/war/factions/icon-{$me['faction']}.webp") }}" alt="{{ __('war.factions')[$me['faction']] }}" width="64" height="64" class="size-4 rounded-xs">
+                                <span dir="ltr">#{{ $tiles['overall']['faction'] }}</span>
+                            </span>
+                        </span>
                         @include('war.partials.position', ['rank' => $tiles['overall']['rank'], 'of' => $of])
                     </div>
                     <div class="{{ $tileClass }}">

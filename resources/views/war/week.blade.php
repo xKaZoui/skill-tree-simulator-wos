@@ -121,7 +121,7 @@
                                 <th scope="col" class="{{ $th }}">#</th>
                                 <th scope="col" class="{{ $th }}">{{ __('war.week.player') }}</th>
                                 <th scope="col" class="{{ $th }}">{{ __('war.guild') }}</th>
-                                @include('war.partials.sort', ['key' => 'wars', 'label' => __('war.week.wars')])
+                                @include('war.partials.sort', ['key' => 'wars', 'label' => __('war.week.wars'), 'center' => true])
                                 @include('war.partials.sort', ['key' => 'score', 'label' => __('war.short.score')])
                                 @include('war.partials.sort', ['key' => 'offense', 'label' => __('war.short.offense'), 'colour' => 'text-war-attack'])
                                 @include('war.partials.sort', ['key' => 'support', 'label' => __('war.short.support'), 'colour' => 'text-war-support'])
@@ -139,7 +139,7 @@
                                     <td class="{{ $td }} text-gray-400" x-text="p.pos"></td>
                                     <td class="{{ $td }} font-bold"><a :href="@js(url('/war/player')) + '/' + p.id + '/' + @js($stats->sunday->toDateString())" class="hover:underline" :class="@js($factionText)[p.faction]" x-text="p.name"></a></td>
                                     <td class="{{ $td }} text-gray-300">@include('war.partials.guild-js', ['row' => 'p'])</td>
-                                    <td class="{{ $td }} text-gray-300" x-text="p.wars"></td>
+                                    <td class="{{ $td }} text-center text-gray-300" x-text="p.wars"></td>
                                     <td class="{{ $td }}">
                                         <span class="flex items-center gap-2">
                                             @include('war.partials.bar-js', ['row' => 'p'])
@@ -230,8 +230,8 @@
                             <tr class="border-b border-war-line text-xs text-gray-400">
                                 <th scope="col" class="{{ $th }}">#</th>
                                 <th scope="col" class="{{ $th }}">{{ __('war.guild') }}</th>
-                                @include('war.partials.sort', ['key' => 'wars', 'label' => __('war.week.wars')])
-                                @include('war.partials.sort', ['key' => 'players', 'label' => __('war.players')])
+                                @include('war.partials.sort', ['key' => 'wars', 'label' => __('war.week.wars'), 'center' => true])
+                                @include('war.partials.sort', ['key' => 'players', 'label' => __('war.players'), 'center' => true])
                                 @include('war.partials.sort', ['key' => 'score', 'label' => __('war.short.score')])
                                 @include('war.partials.sort', ['key' => 'offense', 'label' => __('war.short.offense'), 'colour' => 'text-war-attack'])
                                 @include('war.partials.sort', ['key' => 'support', 'label' => __('war.short.support'), 'colour' => 'text-war-support'])
@@ -247,7 +247,7 @@
                                     <td class="{{ $td }} text-gray-400" x-text="g.pos"></td>
                                     <th scope="row" class="{{ $td }} text-start font-bold">@include('war.partials.guild-js', ['row' => 'g'])</th>
                                     @foreach (['wars', 'players'] as $stat)
-                                        <td class="{{ $td }}" :class="key === '{{ $stat }}' ? 'font-bold text-white' : 'text-gray-300'" x-text="g.{{ $stat }}"></td>
+                                        <td class="{{ $td }} text-center" :class="key === '{{ $stat }}' ? 'font-bold text-white' : 'text-gray-300'" x-text="g.{{ $stat }}"></td>
                                     @endforeach
                                     <td class="{{ $td }}">
                                         <span class="flex items-center gap-2">

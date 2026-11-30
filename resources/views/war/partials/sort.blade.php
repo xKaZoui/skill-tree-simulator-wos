@@ -1,5 +1,5 @@
 {{-- Column header that ranks the table by each column --}}
-<th scope="col" class="px-3 py-2 text-start font-normal whitespace-nowrap" :aria-sort="key === '{{ $key }}' ? (desc ? 'descending' : 'ascending') : 'none'">
+<th scope="col" class="px-3 py-2 font-normal whitespace-nowrap {{ ($center ?? false) ? 'text-center' : 'text-start' }}" :aria-sort="key === '{{ $key }}' ? (desc ? 'descending' : 'ascending') : 'none'">
     <button type="button" x-on:click="sort('{{ $key }}')" class="inline-flex cursor-pointer items-center gap-1 hover:text-white"
         :class="key === '{{ $key }}' ? 'font-bold text-war-gold' : '{{ $colour ?? '' }}'">
         {{ $label }}
