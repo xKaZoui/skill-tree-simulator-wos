@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class War extends Model
 {
-    public const PUBLIC = false;
+    public const PUBLIC = true;
 
     // the war leaderboard on the official site
     public const SOURCE = 'https://www.worldofsecrets.net/leaderboard/war/7';

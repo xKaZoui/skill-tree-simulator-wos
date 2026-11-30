@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Flammio War',
-    'menu' => 'War',
+    'menu' => 'Faction war results',
     'description' => 'Flammio war results in World of Secrets: player, guild and faction rankings for every war.',
     'game_time' => 'KSA time',
     'older' => 'Older days',
