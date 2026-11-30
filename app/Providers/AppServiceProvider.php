@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\WarPlayer;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // the player search gets every player's name
+        View::composer('war.partials.search', fn ($view) => $view->with('searchList', WarPlayer::searchList()));
     }
 }

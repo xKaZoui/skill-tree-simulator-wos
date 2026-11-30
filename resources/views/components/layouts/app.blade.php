@@ -5,6 +5,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="canonical" href="{{ url()->current() }}">
+    @if (! empty($noindex))
+        <meta name="robots" content="noindex">
+    @endif
 
     @vite(['resources/css/app.css'])
     @vite(['resources/js/app.js'])

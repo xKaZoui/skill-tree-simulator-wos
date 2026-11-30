@@ -7,6 +7,14 @@
 @import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
 @import '@fontsource/ibm-plex-sans-arabic/arabic-700.css';
 
+/* War page: Estedad (npm @fontsource, Arabic + Latin), used through font-estedad. */
+@import '@fontsource/estedad/arabic-400.css';
+@import '@fontsource/estedad/arabic-500.css';
+@import '@fontsource/estedad/arabic-700.css';
+@import '@fontsource/estedad/latin-400.css';
+@import '@fontsource/estedad/latin-500.css';
+@import '@fontsource/estedad/latin-700.css';
+
 @font-face {
   font-display: swap;
   font-family: 'Saira Semi Condensed';

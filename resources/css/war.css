@@ -1,0 +1,52 @@
+/* war page font (font-estedad) and colours: panels, attack, support, gold, the three factions and the side card icons */
+@theme {
+    --font-estedad: 'Estedad', system-ui, sans-serif;
+
+    --color-war-panel: #182131;
+    --color-war-row: #1d2738;
+    --color-war-line: #2b3649;
+    --color-war-attack: #ff7a59;
+    --color-war-support: #4fb3d9;
+    --color-war-gold: #ffb627;
+    --color-war-kills: #ff6b6b;
+    --color-war-assists: #4ade80;
+    --color-war-deaths: #c084fc;
+    --color-war-bases: #facc15;
+    --color-war-tanking: #2dd4bf;
+    --color-faction-light: #5aa9ff;
+    --color-faction-dark: #ff5a6e;
+    --color-faction-chaos: #7ed957;
+
+    --text-shadow-gold: 0 0 8px rgb(255 182 39 / 0.7);
+}
+
+/* faction symbols, filled with the faction colour (bg-current + text-faction-*) */
+@utility faction-mark-0 {
+    mask: url('/images/war/factions/0.webp') center / contain no-repeat;
+}
+
+@utility faction-mark-1 {
+    mask: url('/images/war/factions/1.webp') center / contain no-repeat;
+}
+
+@utility faction-mark-2 {
+    mask: url('/images/war/factions/2.webp') center / contain no-repeat;
+}
+
+/* page width, and the side cards on both sides of the top 3 */
+@utility max-w-war {
+    max-width: 84rem;
+}
+
+@utility grid-cols-war-top {
+    grid-template-columns: 11rem minmax(0, 1fr) 11rem;
+}
+
+/*  rank + class + name + faction symbol of a row */
+@utility w-war-lead {
+    width: 16rem;
+}
+
+@utility w-war-lead-wide {
+    width: calc(16rem + 11rem + 0.75rem);
+}

@@ -24,4 +24,5 @@ return [
     'open_menu' => 'Open menu',
     'close_menu' => 'Close menu',
     'fourth_tree' => 'Fourth Tree',
+    'more' => 'More',
 ];

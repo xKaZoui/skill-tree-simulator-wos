@@ -3,6 +3,7 @@
 @import './skill-tree.css';
 @import './header.css';
 @import './changelog.css';
+@import './war.css';
 
 /* Theme */
 @theme {

@@ -1,0 +1,22 @@
+{{-- Highest stat card --}}
+<div class="relative flex min-h-24 flex-col items-center justify-center overflow-hidden rounded-xl bg-war-row p-2.5 text-center ltr:bg-linear-to-r rtl:bg-linear-to-l via-75% to-transparent"
+    :class="holderFactions('{{ $stat }}').length === 1 && ['border-s-3', style(holderFactions('{{ $stat }}')[0]).border, ...style(holderFactions('{{ $stat }}')[0]).tint.split(' ')]">
+    <span class="pointer-events-none absolute inset-0 m-auto size-20 bg-current opacity-12" aria-hidden="true"
+        x-show="holderFactions('{{ $stat }}').length === 1"
+        :class="holderFactions('{{ $stat }}').length === 1 && [style(holderFactions('{{ $stat }}')[0]).text, style(holderFactions('{{ $stat }}')[0]).mark]"></span>
+    <span x-show="holderFactions('{{ $stat }}').length > 1" class="absolute inset-y-0 inset-s-0 flex w-0.75 flex-col" aria-hidden="true">
+        <template x-for="f in holderFactions('{{ $stat }}')" :key="f">
+            <span class="flex-1" :class="style(f).bg"></span>
+        </template>
+    </span>
+    <span class="relative inline-flex items-center gap-1.5 text-xs text-gray-300">
+        @svg($icon[0], "size-3.5 {$icon[1]}", ['aria-hidden' => 'true'])
+        {{ __("war.highest.{$stat}") }}
+    </span>
+    <template x-for="h in holders('{{ $stat }}')" :key="h.id">
+        <a :href="playerUrl(h.id)" class="relative block max-w-full truncate font-bold hover:underline"
+            :class="holderFactions('{{ $stat }}').length > 1 ? ['text-base', style(h.faction).text] : 'text-lg'" x-text="h.name"></a>
+    </template>
+    <span x-show="holders('{{ $stat }}').length === 0" class="relative text-lg text-gray-500">-</span>
+    <span class="relative text-sm font-bold {{ $icon[1] }}" x-text="number(view.highest.{{ $stat }}.value)"></span>
+</div>

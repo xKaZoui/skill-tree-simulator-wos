@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Wars\WarImporter;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -16,6 +17,12 @@ class DatabaseSeeder extends Seeder
         $this->insert('skill_tree_connections', 'skill_tree_connections');
         $this->insert('change_log_sources', 'change_log_sources');
         $this->insert('change_logs', 'change_logs');
+
+        // Flammio wars with their exports in database/data/wars
+        (new WarImporter)->import(array_map(
+            fn (string $file) => json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR),
+            glob(database_path('data/wars/*.json')),
+        ), is_file($winners = database_path('data/wars/winners.php')) ? require $winners : []);
     }
 
     private function insert(string $table, string $file): void
