@@ -98,7 +98,12 @@
                     <span class="text-gray-500">{{ __('war.no_winner') }}</span>
                 @endif
             </span>
-            <span class="text-xs font-bold text-gray-300 lg:justify-self-end">{{ __('war.players_count', ['count' => $war->total_players]) }}</span>
+            <span class="inline-flex flex-wrap gap-x-1.5 text-xs font-bold text-gray-300 lg:justify-self-end">
+                <span>{{ __('war.players_count', ['count' => $war->total_players]) }}:</span>
+                @foreach ($factionCounts as $f => $n)
+                    <span class="whitespace-nowrap {{ $factionText[$f] }}">{{ $n }} {{ __('war.factions')[$f] }}</span>
+                @endforeach
+            </span>
             @include('war.partials.source', ['noteClass' => 'basis-full border-t border-war-line/60 pt-2 lg:col-span-3', 'sourceUrl' => $war->sourceUrl()])
         </div>
 

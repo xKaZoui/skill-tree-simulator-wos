@@ -71,6 +71,8 @@ class WarController extends Controller
             'time' => WarTime::time($war->game_time),
             'weekUrl' => route('war.week', $war->game_date->copy()->startOfWeek(Carbon::SUNDAY)->toDateString()),
             'days' => $days,
+            // players in each faction (light, dark, chaos)
+            'factionCounts' => collect([0, 1, 2])->mapWithKeys(fn (int $f) => [$f => $players->where('faction_id', $f)->count()]),
             'older' => War::query()->where('game_date', '<', $first->toDateString())->orderByDesc('game_time')->first(),
             'newer' => War::query()->where('game_date', '>', $end->toDateString())->orderBy('game_time')->first(),
             'payload' => [
