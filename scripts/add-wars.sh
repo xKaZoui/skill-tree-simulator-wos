@@ -34,7 +34,8 @@ php artisan migrate:fresh --seed --force > /dev/null
 
 # "Add wars 2026-11-30 17:00, 2026-11-30 20:00" (new war files), or "Update war winners"
 added=$(git diff --cached --name-only --diff-filter=A -- "$WARS" | sed -n 's#.*/\([0-9-]*\)-\([0-9][0-9]\)\.json$#\1 \2:00#p' | paste -sd ',' - | sed 's/,/, /g')
-git commit -q -m "${added:+Add wars $added}${added:-Update war winners}"
+msg=${added:+Add wars $added}
+git commit -q -m "${msg:-Update war winners}"
 git log -1 --oneline
 
 branch=$(git branch --show-current)

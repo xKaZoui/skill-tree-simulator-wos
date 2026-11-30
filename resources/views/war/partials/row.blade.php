@@ -31,7 +31,7 @@
                 <x-bi-shield-fill x-show="! emblem(p.guild)" class="size-3.5 text-gray-500 rtl:order-last" aria-hidden="true" />
                 <span class="truncate" dir="auto" x-text="guildName(p.guild)"></span>
             </span>
-            <a :href="playerUrl(p.id)" class="block truncate text-center font-bold hover:underline xl:text-start" dir="auto" :class="p.rank === 1 && 'text-war-gold'" x-text="p.name"></a>
+            <a :href="playerUrl(p.id)" class="block truncate text-center font-bold hover:underline {{ app()->getLocale() === 'ar' ? 'xl:text-right' : 'xl:text-left' }}" dir="auto" :class="p.rank === 1 && 'text-war-gold'" x-text="p.name"></a>
         </span>
         <span class="hidden shrink-0 bg-current opacity-20 xl:block {{ $big ? 'size-14' : 'size-18 -my-3' }}" aria-hidden="true"
             :class="[style(p.faction).text, style(p.faction).mark]"></span>
