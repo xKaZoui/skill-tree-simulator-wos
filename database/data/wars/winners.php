@@ -3,6 +3,7 @@
 // Winning faction of each war, set by hand (the game doesn't send it)
 // war game date and hour (KSA) => light / dark / chaos; `php artisan wars:add` asks for new wars
 return [
+    '2026-11-21-20' => 'chaos',
     '2026-11-21-23' => 'chaos',
     '2026-11-22-14' => 'chaos',
     '2026-11-22-17' => 'chaos',
