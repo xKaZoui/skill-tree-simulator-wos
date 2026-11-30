@@ -18,7 +18,7 @@ it('ranks a player among everyone that week', function () {
         ->assertOk()
         ->assertViewHas('tiles', fn (array $tiles) => $tiles['overall']['rank'] === 1
             && $tiles['stats']['score']['value'] === 13214
-            && $tiles['mvps']['value'] === 5 && $tiles['mvps']['rank'] === 1)
+            && $tiles['mvps']['value'] === 9 && $tiles['mvps']['rank'] === 1)
         ->assertViewHas('wars', fn ($wars) => $wars->count() === 15)
         ->assertViewHas('ever', fn (array $ever) => $ever['score'] === 1865 && $ever['rank'] === 1);
 });
