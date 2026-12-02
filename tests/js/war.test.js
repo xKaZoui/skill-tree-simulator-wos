@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classView, groupTable, highest, mvp, ranks, searchPlayers, sortByScore, sortedRows } from '../../resources/js/war/war.js';
+import { classView, filterPlayers, formatStat, statDetail, groupTable, highest, mvp, ranks, searchPlayers, sortByGuild, sortByScore, sortedRows, weekPlayers } from '../../resources/js/war/war.js';
 
 const player = (id, cls, faction, score, extra = {}) => ({
     id, cls, faction, guild: extra.guild ?? null, score, offense: score, support: 0,
@@ -56,4 +56,65 @@ test('the search puts names that start with the text first, then the ones that c
     const list = [{ id: 1, name: 'Xigris' }, { id: 2, name: 'Igris' }, { id: 3, name: 'Kimo' }, { id: 4, name: 'igor' }];
     assert.deepEqual(searchPlayers(list, ' ig ').map((p) => p.id), [2, 4, 1]);
     assert.deepEqual(searchPlayers(list, ''), []);
+});
+
+test('the week players filter by faction and class, rank inside the filter and show 10 until "show all"', () => {
+    const rows = Array.from({ length: 12 }, (_, i) => player(i + 1, 1 + (i % 3), i % 2, 100 - i, { deaths: i }));
+    assert.deepEqual(filterPlayers(rows, 1, 2).map((p) => p.id), [2, 8]);
+    assert.equal(filterPlayers(rows).length, 12);
+
+    const table = weekPlayers(rows);
+    assert.equal(table.key, 'score_share');
+    table.setMode('basic');
+    assert.equal(table.key, 'score');
+    assert.equal(table.list.length, 10);
+    table.all = true;
+    assert.equal(table.list.length, 12);
+    table.pick(0, null);
+    assert.deepEqual(table.list.map((p) => [p.id, p.pos]), [[1, 1], [3, 2], [5, 3], [7, 4], [9, 5], [11, 6]]);
+    assert.equal(table.count(0, 1), 2);
+    // deaths start lowest first
+    table.sort('deaths');
+    assert.equal(table.list[0].id, 1);
+    assert.equal(table.desc, false);
+    // back to advanced: its first column, highest first, filters kept
+    table.setMode('advanced');
+    assert.deepEqual([table.key, table.desc, table.faction], ['score_share', true, 0]);
+});
+
+test('by guild puts the strongest guild first with its members together, no guild last', () => {
+    const rows = [player(1, 1, 0, 90), player(2, 1, 0, 50, { guild: 7 }), player(3, 1, 0, 40, { guild: 8 }), player(4, 1, 0, 30, { guild: 8 }), player(5, 1, 0, 60, { guild: 7 })];
+    // guild 8 = 70, guild 7 = 110
+    assert.deepEqual(sortByGuild(rows).map((p) => [p.id, p.pos]), [[5, 1], [2, 2], [3, 3], [4, 4], [1, 5]]);
+    assert.deepEqual(sortByGuild(rows, false).map((p) => p.id), [3, 4, 5, 2, 1]);
+});
+
+test('advanced stats: no value goes last both ways, and is written as "-"', () => {
+    const rows = [{ id: 1, kda: 2.5 }, { id: 2, kda: null }, { id: 3, kda: 4 }];
+    assert.deepEqual(sortedRows(rows, 'kda').map((r) => r.id), [3, 1, 2]);
+    assert.deepEqual(sortedRows(rows, 'kda', false).map((r) => r.id), [1, 3, 2]);
+    assert.equal(formatStat(null, 'kda'), '-');
+    assert.equal(formatStat(2.5, 'kda'), '2.50');
+    assert.equal(formatStat(37, 'win_rate'), '37%');
+    assert.equal(formatStat(12.34, 'score_share'), '12.3%');
+    assert.equal(formatStat(0, 'support_share'), '0.0%');
+    assert.equal(formatStat(1234.56, 'tank_death'), '1,234.6');
+});
+
+test('the tooltip shows what a ratio is made of', () => {
+    const texts = {
+        kda: '(:kills + :assists) / :lives', tank_death: ':tanking / :lives', score_share: ':score of :team_score', win_rate: ':won of :decided',
+        zero_deaths: '(0 = 1)', few: 'only :wars, needs :min', no_winner: 'none',
+    };
+    const row = { wars: 4, kills: 12, assists: 8, deaths: 5, tanking: 2150, score: 4869, team_score: 12340, won: 3, decided: 4 };
+    assert.equal(statDetail(row, 'kda', texts), '(12 + 8) / 5');
+    assert.equal(statDetail(row, 'score_share', texts), '4,869 of 12,340');
+    assert.equal(statDetail(row, 'win_rate', texts), '3 of 4');
+    // 0 deaths counts as 1 and says so
+    assert.equal(statDetail({ ...row, deaths: 0 }, 'tank_death', texts), '2,150 / 1 (0 = 1)');
+    // too few wars, no war with a winner, plain stats and the helper texts themselves have no tooltip
+    assert.equal(statDetail({ ...row, wars: 2 }, 'kda', texts, 3), 'only 2, needs 3');
+    assert.equal(statDetail({ ...row, decided: 0 }, 'win_rate', texts), 'none');
+    assert.equal(statDetail(row, 'kills', texts), null);
+    assert.equal(statDetail(row, 'few', texts), null);
 });

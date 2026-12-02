@@ -137,10 +137,12 @@ export function warPage(payload) {
 
 // A table you can rank by any column
 export function sortedRows(rows, key, desc = true, limit = null) {
-    const sorted = [...rows].sort((a, b) => (desc ? b[key] - a[key] : a[key] - b[key]));
+    // no value (null) always goes last
+    const value = (row) => row[key] ?? (desc ? -Infinity : Infinity);
+    const sorted = [...rows].sort((a, b) => (desc ? value(b) - value(a) : value(a) - value(b)) || 0);
     return (limit ? sorted.slice(0, limit) : sorted).map((row) => ({
         ...row,
-        pos: 1 + rows.filter((other) => (desc ? other[key] > row[key] : other[key] < row[key])).length,
+        pos: 1 + rows.filter((other) => (desc ? value(other) > value(row) : value(other) < value(row))).length,
     }));
 }
 
@@ -158,6 +160,124 @@ export function sortTable(rows, key = 'score', limit = null, lowFirst = []) {
         },
         get max() {
             return Math.max(1, ...rows.map((row) => row.score));
+        },
+        percent(part, whole) {
+            return whole > 0 ? `${(part / whole) * 100}%` : '0%';
+        },
+        number(value) {
+            return value.toLocaleString('en-US');
+        },
+    };
+}
+
+// Players of one faction and/or one class (null = all)
+export function filterPlayers(rows, faction = null, cls = null) {
+    return rows.filter((p) => (faction === null || p.faction === faction) && (cls === null || p.cls === cls));
+}
+
+// By guild: strongest guild (most points together) first, its members best first, no guild last; # is the place in the list
+export function sortByGuild(rows, desc = true) {
+    const totals = new Map();
+    for (const row of rows) {
+        if (row.guild !== null) totals.set(row.guild, (totals.get(row.guild) ?? 0) + row.score);
+    }
+    const strength = (row) => (row.guild === null ? null : totals.get(row.guild));
+    return [...rows].sort((a, b) => {
+        if (strength(a) === null || strength(b) === null) return (strength(a) === null) - (strength(b) === null) || b.score - a.score;
+        return (desc ? strength(b) - strength(a) : strength(a) - strength(b)) || a.guild - b.guild || b.score - a.score;
+    }).map((row, i) => ({ ...row, pos: i + 1 }));
+}
+
+// A weekly stat as text: decimals for ratios, % for shares, "-" when there's none
+const DECIMALS = { average: 1, kda: 2, score_share: 1, support_share: 1, kill_share: 1, tank_death: 1, score_death: 1, bases_war: 2 };
+const PERCENT = ['score_share', 'support_share', 'kill_share', 'win_rate', 'mvp_rate', 'attack_share'];
+export function formatStat(value, key) {
+    if (value === null || value === undefined) return '-';
+    const digits = DECIMALS[key] ?? 0;
+    const text = value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    return PERCENT.includes(key) ? `${text}%` : text;
+}
+
+// What a weekly ratio is made of, from the texts in lang war.week.detail (null for plain stats)
+export function statDetail(row, key, texts, minWars = 3) {
+    if (!(key in texts) || key === 'few' || key === 'zero_deaths' || key === 'no_winner') return null;
+    const fill = (text) => text.replace(/:(\w+)/g, (match, name) => (name in values ? values[name].toLocaleString('en-US') : match));
+    const values = { ...row, lives: Math.max(1, row.deaths), part: row.kills + row.assists, min: minWars };
+    if (row.wars < minWars) return fill(texts.few);
+    if (key === 'win_rate' && !row.decided) return texts.no_winner;
+    const text = fill(texts[key]);
+    return row.deaths === 0 && ['kda', 'tank_death', 'score_death'].includes(key) ? `${text} ${texts.zero_deaths}` : text;
+}
+
+// The week's players: faction and class filters, rank by any column, top 10 until "show all"
+export function weekPlayers(rows, limit = 10, details = {}, minWars = 3) {
+    return {
+        // the breakdown tooltip: hover with a mouse, tap on phones
+        tip: { text: '', x: 0, y: 0 },
+        tipEl: null,
+        tipShow(el, row, key) {
+            const text = statDetail(row, key, details, minWars);
+            if (!text) return;
+            const box = el.getBoundingClientRect();
+            this.tip = { text, x: Math.min(Math.max(box.left + box.width / 2, 140), window.innerWidth - 140), y: box.top - 6 };
+            this.tipEl = el;
+        },
+        tipHide() {
+            this.tip.text = '';
+            this.tipEl = null;
+        },
+        tipTap(event, el, row, key) {
+            if (event.pointerType === 'mouse') return;
+            if (this.tipEl === el) this.tipHide();
+            else this.tipShow(el, row, key);
+        },
+        // advanced or basic stats, each ranked by its first column at first
+        mode: 'advanced',
+        key: 'score_share',
+        desc: true,
+        faction: null,
+        cls: null,
+        all: false,
+        get main() {
+            return this.mode === 'advanced' ? 'score_share' : 'score';
+        },
+        setMode(mode) {
+            Object.assign(this, { mode });
+            Object.assign(this, { key: this.main, desc: true });
+        },
+        value(row, key) {
+            return formatStat(row[key], key);
+        },
+        sort(column) {
+            this.desc = this.key === column ? !this.desc : column !== 'deaths';
+            this.key = column;
+        },
+        get rows() {
+            return filterPlayers(rows, this.faction, this.cls);
+        },
+        get list() {
+            if (this.key === 'guild') return sortByGuild(this.rows, this.desc).slice(0, this.all ? undefined : limit);
+            return sortedRows(this.rows, this.key, this.desc, this.all ? null : limit);
+        },
+        // the stat shown big on the phone cards (the first column while sorted by guild)
+        get shown() {
+            return this.key === 'guild' ? this.main : this.key;
+        },
+        get filtered() {
+            return this.faction !== null || this.cls !== null;
+        },
+        count(faction, cls) {
+            return filterPlayers(rows, faction, cls).length;
+        },
+        // from a best-of card: its filter, ranked by the first column
+        pick(faction, cls) {
+            Object.assign(this, { faction, cls, all: false, key: this.main, desc: true });
+        },
+        get max() {
+            return Math.max(1, ...rows.map((row) => row.score));
+        },
+        style(faction) {
+            return FACTION_STYLE[faction];
         },
         percent(part, whole) {
             return whole > 0 ? `${(part / whole) * 100}%` : '0%';
@@ -209,6 +329,7 @@ if (typeof document !== 'undefined') {
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('warPage', warPage);
         window.Alpine.data('sortTable', sortTable);
+        window.Alpine.data('weekPlayers', weekPlayers);
         window.Alpine.data('playerSearch', playerSearch);
         window.Alpine.magic('centerCurrent', () => centerCurrent);
     });

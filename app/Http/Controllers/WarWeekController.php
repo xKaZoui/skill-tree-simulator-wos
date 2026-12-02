@@ -79,21 +79,21 @@ class WarWeekController extends Controller
                     'url' => route('war', $g['best']['war']->slug).'#guilds',
                 ] : null,
             ])->values(),
-            // top 5 of each class and of each faction
-            'classes' => collect([1, 2, 3])->map(fn (int $cls) => [
-                'icon' => asset("images/war/classes/{$cls}.webp"),
-                'title' => __('war.week.classes')[$cls],
-                'colour' => '',
-                'count' => $players->where('cls', $cls)->count(),
-                'top' => $stats->ranked($cls)->take(5),
-            ]),
-            'factions' => collect([0, 1, 2])->map(fn (int $faction) => [
-                'icon' => asset("images/war/factions/icon-{$faction}.webp"),
-                'title' => __('war.factions')[$faction],
-                'colour' => ['text-faction-light', 'text-faction-dark', 'text-faction-chaos'][$faction],
-                'count' => $players->where('faction', $faction)->count(),
-                'top' => $stats->ranked(null, $faction)->take(5),
-            ]),
+            // best player of each class, then of each faction (cards above the players table)
+            'leaders' => collect([
+                ...collect([1, 2, 3])->map(fn (int $cls) => [
+                    'player' => $players->firstWhere('cls', $cls),
+                    'title' => __('war.week.best_class')[$cls],
+                    'icon' => asset("images/war/classes/{$cls}.webp"),
+                    'filter' => [null, $cls],
+                ]),
+                ...collect([0, 1, 2])->map(fn (int $faction) => [
+                    'player' => $players->firstWhere('faction', $faction),
+                    'title' => __('war.week.best_in', ['faction' => __('war.factions')[$faction]]),
+                    'icon' => asset("images/war/factions/icon-{$faction}.webp"),
+                    'filter' => [$faction, null],
+                ]),
+            ])->whereNotNull('player')->values(),
             'emblem' => $emblem,
             // the war tab goes to this week's latest war
             'warUrl' => route('war', $stats->wars->last()?->slug ?? $latest->slug),
