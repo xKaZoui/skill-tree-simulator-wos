@@ -15,6 +15,16 @@
         'assists' => ['bi-people-fill', 'text-war-assists'],
         'tanking' => ['bi-shield-fill', 'text-war-tanking'],
         'bases' => ['bi-flag-fill', 'text-war-bases'],
+        'score_share' => ['bi-trophy-fill', 'text-war-gold'],
+        'support_share' => ['bi-heart-pulse-fill', 'text-war-support'],
+        'kda' => ['bi-lightning-charge-fill', 'text-war-kills'],
+        'kill_share' => ['bi-bullseye', 'text-war-assists'],
+        'tank_death' => ['bi-shield-fill-check', 'text-war-tanking'],
+        'score_death' => ['bi-gem', 'text-war-gold'],
+        'win_rate' => ['bi-trophy', 'text-war-gold'],
+        'mvp_rate' => ['bi-award-fill', 'text-war-gold'],
+        'bases_war' => ['bi-flag', 'text-war-bases'],
+        'attack_share' => ['bi-pie-chart-fill', 'text-war-attack'],
     ];
 @endphp
 <x-layouts.app :title="$title" :page-description="__('war.player.description')" :noindex="! \App\Models\War::PUBLIC">
@@ -68,56 +78,87 @@
             @else
                 @php
                     $of = $tiles['overall']['of'];
-                    $tileClass = 'rounded-xl bg-war-row px-3 py-2';
+                    // flex column: the rank bar sits at the bottom, so the bars line up across a row (values without a breakdown are centred in the space above it)
+                    $tileClass = 'flex flex-col rounded-xl bg-war-row px-3 py-2';
                 @endphp
-                <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-                    {{-- weekly rank, with their rank related to their faction --}}
-                    <div class="{{ $tileClass }} border-s-3 {{ $factionBorder[$me['faction']] }}">
-                        <span class="flex items-center gap-1 text-xs whitespace-nowrap text-gray-400">@svg('bi-bar-chart-fill', 'size-3.5 shrink-0 text-war-gold', ['aria-hidden' => 'true']){{ __('war.player.weekly_rank') }}</span>
-                        {{-- weekly rank, then the rank inside their faction as a pill (wraps under it when the tile is narrow) --}}
-                        <span class="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-                            <span class="text-lg font-bold" dir="ltr">{{ $tiles['overall']['rank'] }} <span class="text-sm font-normal text-gray-400">/ {{ $of }}</span></span>
-                            <span class="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-bold {{ ['bg-faction-light/15', 'bg-faction-dark/15', 'bg-faction-chaos/15'][$me['faction']] }} {{ $factionText[$me['faction']] }}"
-                                title="{{ __('war.player.faction_rank', ['rank' => $tiles['overall']['faction'], 'faction' => __('war.factions')[$me['faction']]]) }}">
-                                <img src="{{ asset("images/war/factions/icon-{$me['faction']}.webp") }}" alt="{{ __('war.factions')[$me['faction']] }}" width="64" height="64" class="size-4 rounded-xs">
-                                <span dir="ltr">#{{ $tiles['overall']['faction'] }}</span>
-                            </span>
-                        </span>
-                        @include('war.partials.position', ['rank' => $tiles['overall']['rank'], 'of' => $of])
-                    </div>
-                    <div class="{{ $tileClass }}">
-                        {{-- the class weapon icon --}}
-                        <span class="flex items-center gap-1 text-xs whitespace-nowrap text-gray-400">
-                            <img src="{{ asset('images/classes/'.[1 => 'sword', 2 => 'bow', 3 => 'wand'][$me['cls']].'.webp') }}" alt="" width="20" height="20" class="size-4">
-                            {{ __('war.player.class_rank', ['class' => __('war.week.classes')[$me['cls']]]) }}
-                        </span>
-                        <span class="mt-1.5 block text-center text-lg font-bold" dir="ltr">{{ $tiles['class']['rank'] }} <span class="text-sm font-normal text-gray-400">/ {{ $tiles['class']['of'] }}</span></span>
-                        @include('war.partials.position', ['rank' => $tiles['class']['rank'], 'of' => $tiles['class']['of']])
-                    </div>
-                    <div class="{{ $tileClass }}">
-                        <span class="flex items-center gap-1 text-xs whitespace-nowrap text-gray-400"><img src="{{ asset('images/war/crown.webp') }}" alt="" width="64" height="64" class="size-3.5">{{ __('war.player.mvps') }}</span>
-                        <span class="mt-1.5 block text-center text-lg font-bold text-war-gold">{{ $tiles['mvps']['value'] }}</span>
-                        @include('war.partials.position', ['rank' => $tiles['mvps']['rank'], 'of' => $of])
-                    </div>
-                    <div class="{{ $tileClass }}">
-                        <span class="flex items-center gap-1 text-xs whitespace-nowrap text-gray-400">@svg('bi-calendar-check-fill', 'size-3.5 shrink-0 text-gray-300', ['aria-hidden' => 'true']){{ __('war.player.wars') }}</span>
-                        <span class="mt-1.5 block text-center text-lg font-bold" dir="ltr">{{ $tiles['wars']['value'] }} <span class="text-sm font-normal text-gray-400">/ {{ $tiles['wars']['of'] }}</span></span>
-                        @include('war.partials.position', ['rank' => $tiles['wars']['rank'], 'of' => $of])
-                    </div>
-                    @foreach ($tiles['stats'] as $stat => $tile)
-                        <div class="{{ $tileClass }}">
-                            <span class="flex items-center gap-1 text-xs whitespace-nowrap text-gray-400">@svg($tileIcon[$stat][0], 'size-3.5 shrink-0 '.$tileIcon[$stat][1], ['aria-hidden' => 'true']){{ $tileLabel[$stat] }}</span>
-                            <span class="mt-1.5 block text-center text-lg font-bold {{ $stat === 'average' ? '' : $tileIcon[$stat][1] }}">{{ $stat === 'average' ? number_format($tile['value'], 1) : number_format($tile['value']) }}</span>
-                            @include('war.partials.position', ['rank' => $tile['rank'], 'of' => $of])
+                {{-- the rank tiles and the best war stay, the switch shows performance (default when they have enough wars) or the stats --}}
+                <div class="space-y-2" x-data="{ mode: @js($performance ? 'advanced' : 'basic') }">
+                    <div class="flex justify-end">
+                        <div class="inline-flex rounded-xl bg-war-row p-1 text-sm font-bold">
+                            @foreach (['advanced', 'basic'] as $mode)
+                                <button type="button" x-on:click="mode = '{{ $mode }}'" :aria-pressed="mode === '{{ $mode }}'" class="cursor-pointer rounded-lg px-3 py-1"
+                                    :class="mode === '{{ $mode }}' ? 'bg-war-gold text-black' : 'text-gray-300 hover:text-white'">{{ __("war.week.{$mode}") }}</button>
+                            @endforeach
                         </div>
-                    @endforeach
-                    {{-- best war of the week --}}
-                    <a href="{{ route('war', $best['war']->slug) }}" class="col-span-2 rounded-xl border border-war-gold/40 bg-war-row px-3 py-2 hover:border-war-gold sm:col-span-2 lg:col-span-1">
-                        <span class="flex items-center gap-1 text-xs whitespace-nowrap text-gray-400">@svg('bi-star-fill', 'size-3.5 shrink-0 text-war-gold', ['aria-hidden' => 'true']){{ __('war.player.best_war') }}</span>
-                        <span class="mt-1.5 block text-center text-lg font-bold">{{ number_format($best['row']->score) }}</span>
-                        <span class="block text-center text-xs text-gray-300">{{ __('war.player.best_rank', ['rank' => $best['rank'], 'count' => $best['players']]) }}</span>
-                        <span class="block truncate text-center text-xs text-gray-400">{{ $short($best['war']) }}</span>
-                    </a>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+                        {{-- weekly rank, with their rank related to their faction --}}
+                        <div class="{{ $tileClass }} border-s-3 {{ $factionBorder[$me['faction']] }}">
+                            <span class="flex items-center gap-1 text-xs whitespace-nowrap text-gray-400">@svg('bi-bar-chart-fill', 'size-3.5 shrink-0 text-war-gold', ['aria-hidden' => 'true']){{ __('war.player.weekly_rank') }}</span>
+                            {{-- weekly rank, then the rank inside their faction as a pill (wraps under it when the tile is narrow) --}}
+                            <span class="mt-1.5 flex flex-1 flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                                <span class="text-lg font-bold" dir="ltr">{{ $tiles['overall']['rank'] }} <span class="text-sm font-normal text-gray-400">/ {{ $of }}</span></span>
+                                <span class="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-bold {{ ['bg-faction-light/15', 'bg-faction-dark/15', 'bg-faction-chaos/15'][$me['faction']] }} {{ $factionText[$me['faction']] }}"
+                                    title="{{ __('war.player.faction_rank', ['rank' => $tiles['overall']['faction'], 'faction' => __('war.factions')[$me['faction']]]) }}">
+                                    <img src="{{ asset("images/war/factions/icon-{$me['faction']}.webp") }}" alt="{{ __('war.factions')[$me['faction']] }}" width="64" height="64" class="size-4 rounded-xs">
+                                    <span dir="ltr">#{{ $tiles['overall']['faction'] }}</span>
+                                </span>
+                            </span>
+                            @include('war.partials.position', ['rank' => $tiles['overall']['rank'], 'of' => $of])
+                        </div>
+                        <div class="{{ $tileClass }}">
+                            {{-- the class weapon icon --}}
+                            <span class="flex items-center gap-1 text-xs whitespace-nowrap text-gray-400">
+                                <img src="{{ asset('images/classes/'.[1 => 'sword', 2 => 'bow', 3 => 'wand'][$me['cls']].'.webp') }}" alt="" width="20" height="20" class="size-4">
+                                {{ __('war.player.class_rank', ['class' => __('war.week.classes')[$me['cls']]]) }}
+                            </span>
+                            <span class="mt-1.5 block flex-1 content-center text-center text-lg font-bold" dir="ltr">{{ $tiles['class']['rank'] }} <span class="text-sm font-normal text-gray-400">/ {{ $tiles['class']['of'] }}</span></span>
+                            @include('war.partials.position', ['rank' => $tiles['class']['rank'], 'of' => $tiles['class']['of']])
+                        </div>
+                        {{-- MVP count only with the stats (performance has the MVP rate) --}}
+                        <div class="{{ $tileClass }}" x-show="mode === 'basic'">
+                            <span class="flex items-center gap-1 text-xs whitespace-nowrap text-gray-400"><img src="{{ asset('images/war/crown.webp') }}" alt="" width="64" height="64" class="size-3.5">{{ __('war.player.mvps') }}</span>
+                            <span class="mt-1.5 block flex-1 content-center text-center text-lg font-bold text-war-gold">{{ $tiles['mvps']['value'] }}</span>
+                            @include('war.partials.position', ['rank' => $tiles['mvps']['rank'], 'of' => $of])
+                        </div>
+                        <div class="{{ $tileClass }}">
+                            <span class="flex items-center gap-1 text-xs whitespace-nowrap text-gray-400">@svg('bi-calendar-check-fill', 'size-3.5 shrink-0 text-gray-300', ['aria-hidden' => 'true']){{ __('war.player.wars') }}</span>
+                            <span class="mt-1.5 block flex-1 content-center text-center text-lg font-bold" dir="ltr">{{ $tiles['wars']['value'] }} <span class="text-sm font-normal text-gray-400">/ {{ $tiles['wars']['of'] }}</span></span>
+                            @include('war.partials.position', ['rank' => $tiles['wars']['rank'], 'of' => $of])
+                        </div>
+                        @foreach ($tiles['stats'] as $stat => $tile)
+                            <div class="{{ $tileClass }}" x-show="mode === 'basic'">
+                                <span class="flex items-center gap-1 text-xs whitespace-nowrap text-gray-400">@svg($tileIcon[$stat][0], 'size-3.5 shrink-0 '.$tileIcon[$stat][1], ['aria-hidden' => 'true']){{ $tileLabel[$stat] }}</span>
+                                <span class="mt-1.5 block text-center text-lg font-bold {{ $stat === 'average' ? '' : $tileIcon[$stat][1] }}">{{ $stat === 'average' ? number_format($tile['value'], 1) : number_format($tile['value']) }}</span>
+                                @include('war.partials.position', ['rank' => $tile['rank'], 'of' => $of])
+                            </div>
+                        @endforeach
+                        {{-- performance, same stats as the weekly page, with what each is made of under it --}}
+                        @if ($performance === null)
+                            <p x-show="mode === 'advanced'" class="col-span-full rounded-xl bg-war-row p-4 text-center text-sm text-gray-400">{{ \App\Wars\WeekStats::detail($me, 'kda') }}</p>
+                        @else
+                            @foreach ($performance['stats'] as $stat => $tile)
+                                <div class="{{ $tileClass }}" x-show="mode === 'advanced'" title="{{ __("war.week.adv_hint.{$stat}") }}">
+                                    <span class="flex items-center gap-1 text-xs whitespace-nowrap text-gray-400">@svg($tileIcon[$stat][0], 'size-3.5 shrink-0 '.$tileIcon[$stat][1], ['aria-hidden' => 'true']){{ __("war.week.adv.{$stat}") }}</span>
+                                    <span class="mt-1.5 block text-center text-lg font-bold {{ $tileIcon[$stat][1] }}">{{ $tile['value'] }}</span>
+                                    <span class="block text-center text-xs text-gray-400">{{ $tile['detail'] }}</span>
+                                    @if ($tile['rank'] !== null)
+                                        @include('war.partials.position', ['rank' => $tile['rank'], 'of' => $performance['of']])
+                                    @endif
+                                </div>
+                            @endforeach
+                        @endif
+                        {{-- best war of the week --}}
+                        <a href="{{ route('war', $best['war']->slug) }}" class="col-span-2 rounded-xl border border-war-gold/40 bg-war-row px-3 py-2 hover:border-war-gold sm:col-span-2 lg:col-span-1">
+                            <span class="flex items-center gap-1 text-xs whitespace-nowrap text-gray-400">@svg('bi-star-fill', 'size-3.5 shrink-0 text-war-gold', ['aria-hidden' => 'true']){{ __('war.player.best_war') }}</span>
+                            <span class="mt-1.5 block text-center text-lg font-bold">{{ number_format($best['row']->score) }}</span>
+                            <span class="block text-center text-xs text-gray-300">{{ __('war.player.best_rank', ['rank' => $best['rank'], 'count' => $best['players']]) }}</span>
+                            <span class="block truncate text-center text-xs text-gray-400">{{ $short($best['war']) }}</span>
+                        </a>
+                    </div>
+                    @if ($performance)
+                        <p x-show="mode === 'advanced'" class="text-xs text-gray-400">{{ __('war.player.performance_note', ['count' => $performance['of'], 'min' => \App\Wars\WeekStats::MIN_WARS]) }}</p>
+                    @endif
                 </div>
             @endif
 

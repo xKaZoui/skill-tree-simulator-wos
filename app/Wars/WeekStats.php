@@ -18,6 +18,13 @@ class WeekStats
     // ratios (advanced stats) only count for players with at least this many wars
     public const MIN_WARS = 3;
 
+    // the performance stats in the order they're shown, and how many decimals / a % sign each gets (same as formatStat in war.js)
+    public const PERFORMANCE = ['score_share', 'support_share', 'kda', 'kill_share', 'tank_death', 'score_death', 'win_rate', 'mvp_rate', 'bases_war', 'attack_share'];
+
+    private const DECIMALS = ['average' => 1, 'kda' => 2, 'score_share' => 1, 'support_share' => 1, 'kill_share' => 1, 'tank_death' => 1, 'score_death' => 1, 'bases_war' => 2];
+
+    private const PERCENT = ['score_share', 'support_share', 'kill_share', 'win_rate', 'mvp_rate', 'attack_share'];
+
     public Collection $wars;
 
     private Collection $rows;
@@ -232,5 +239,30 @@ class WeekStats
                 'war' => $this->wars[$rows->first()->war_id],
             ])
             ->sortByDesc('score')->take($limit)->values();
+    }
+
+    // a stat as text: decimals for ratios, % for shares, "-" when there's none
+    public static function format(int|float|null $value, string $stat): string
+    {
+        if ($value === null) {
+            return '-';
+        }
+
+        return number_format($value, self::DECIMALS[$stat] ?? 0).(in_array($stat, self::PERCENT) ? '%' : '');
+    }
+
+    // what a performance stat is made of, from lang war.week.detail (same as statDetail in war.js)
+    public static function detail(array $player, string $stat): string
+    {
+        if ($player['wars'] < self::MIN_WARS) {
+            return __('war.week.detail.few', ['wars' => $player['wars'], 'min' => self::MIN_WARS]);
+        }
+        if ($stat === 'win_rate' && ! $player['decided']) {
+            return __('war.week.detail.no_winner');
+        }
+        $values = array_filter($player + ['lives' => max(1, $player['deaths']), 'part' => $player['kills'] + $player['assists']], is_int(...));
+        $text = __("war.week.detail.{$stat}", array_map(fn (int $value) => number_format($value), $values));
+
+        return $player['deaths'] === 0 && in_array($stat, ['kda', 'tank_death', 'score_death']) ? $text.' '.__('war.week.detail.zero_deaths') : $text;
     }
 }

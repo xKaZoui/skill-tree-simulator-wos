@@ -85,6 +85,8 @@ class WarPlayerController extends Controller
         $sameClass = $everyone->where('cls', $me['cls']);
         $wars = $stats->warsOf($character);
         $best = $wars->sortByDesc(fn (array $w) => $w['row']->score)->first();
+        // performance: ranked only among players with enough wars (attack share is a playstyle, not ranked)
+        $ranked = $everyone->whereNotNull('kda');
 
         return view('war.player', $data + [
             'tiles' => [
@@ -93,6 +95,14 @@ class WarPlayerController extends Controller
                 'mvps' => ['value' => $myMvps, 'rank' => 1 + $mvps->filter(fn (int $count) => $count > $myMvps)->count()],
                 'wars' => ['value' => $me['wars'], 'of' => $stats->wars->count(), 'rank' => $rank('wars')],
                 'stats' => collect(self::STATS)->mapWithKeys(fn (string $stat) => [$stat => ['value' => $me[$stat], 'rank' => $rank($stat)]]),
+            ],
+            'performance' => $me['kda'] === null ? null : [
+                'of' => $ranked->count(),
+                'stats' => collect(WeekStats::PERFORMANCE)->mapWithKeys(fn (string $stat) => [$stat => [
+                    'value' => WeekStats::format($me[$stat], $stat),
+                    'rank' => $stat === 'attack_share' ? null : $rank($stat, $ranked),
+                    'detail' => WeekStats::detail($me, $stat),
+                ]]),
             ],
             'wars' => $wars,
             // rows for the table you can rank by any column

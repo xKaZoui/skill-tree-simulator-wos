@@ -154,6 +154,7 @@ return [
         'wars' => 'Wars played',
         'best_war' => 'Best war of the week',
         'best_ever' => 'Best war ever',
+        'performance_note' => 'Ranked among the :count players with :min or more wars this week; 0 deaths counts as 1.',
         'best_ever_note' => 'across all saved wars',
         'rank' => 'Rank',
         'not_played' => 'This player didn\'t play any war this week.',
