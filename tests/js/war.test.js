@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classView, filterPlayers, formatStat, statDetail, groupTable, highest, mvp, ranks, searchPlayers, sortByGuild, sortByScore, sortedRows, weekPlayers } from '../../resources/js/war/war.js';
+import { PERFORMANCE_CARDS, classView, sortWarView, filterPlayers, warPerformance, formatStat, statDetail, groupTable, highest, mvp, ranks, searchPlayers, sortByGuild, sortByScore, sortedRows, weekPlayers } from '../../resources/js/war/war.js';
 
 const player = (id, cls, faction, score, extra = {}) => ({
     id, cls, faction, guild: extra.guild ?? null, score, offense: score, support: 0,
@@ -117,4 +117,60 @@ test('the tooltip shows what a ratio is made of', () => {
     assert.equal(statDetail({ ...row, decided: 0 }, 'win_rate', texts), 'none');
     assert.equal(statDetail(row, 'kills', texts), null);
     assert.equal(statDetail(row, 'few', texts), null);
+});
+
+test('performance in one war is against the faction totals of that war', () => {
+    const rows = warPerformance([
+        player(1, 1, 0, 300, { offense: 100, support: 200, kills: 2, assists: 3, deaths: 0, tanking: 50 }),
+        player(2, 1, 0, 100, { offense: 100, support: 0, kills: 3, deaths: 2, tanking: 40 }),
+        player(3, 1, 1, 500, { offense: 500, support: 0, kills: 9, deaths: 1 }),
+        player(4, 1, 0, 0, { offense: 0, support: 0 }),
+    ]);
+    const [healer, fighter, enemy, idle] = rows;
+    // light: 400 points, 200 support, 5 kills; the enemy faction doesn't count
+    assert.deepEqual([healer.team_score, healer.team_support, healer.team_kills], [400, 200, 5]);
+    assert.equal(healer.score_share, 75);
+    assert.equal(healer.support_share, 100);
+    // 0 deaths counts as 1
+    assert.equal(healer.kda, 5);
+    assert.equal(healer.tank_death, 50);
+    assert.equal(healer.attack_share, 33);
+    assert.equal(fighter.kda, 1.5);
+    assert.equal(fighter.support_share, 0);
+    assert.equal(enemy.score_share, 100);
+    // nothing done: no division by zero
+    assert.deepEqual([idle.score_share, idle.attack_share, idle.kda], [0, 0, 0]);
+});
+
+test('the performance cards leave out players with under 1% of their faction points', () => {
+    const rows = warPerformance([
+        player(1, 1, 0, 990, { offense: 990, support: 0, kills: 1, deaths: 5 }),
+        // 10 of 1000 points = 1%, still counts; 2 of 1002 would not
+        player(2, 1, 0, 10, { offense: 10, support: 0, tanking: 500, deaths: 0 }),
+        player(3, 1, 1, 2, { offense: 2, support: 0, tanking: 900, deaths: 0 }),
+        player(4, 1, 1, 400, { offense: 400, support: 0, tanking: 10, deaths: 1 }),
+    ]);
+    const view = classView(rows, 0);
+    assert.deepEqual(PERFORMANCE_CARDS.filter((stat) => !(stat in view.highest)), []);
+    assert.deepEqual(view.highest.tank_death.ids, [2]);
+    // the plain stats still count everyone
+    assert.deepEqual(view.highest.tanking.ids, [3]);
+});
+
+test('the war list sorted by another stat: new order, the rank digits follow it, top 3 split again', () => {
+    const view = classView([player(1, 1, 0, 300, { kills: 1 }), player(2, 1, 0, 200, { kills: 9 }), player(3, 1, 1, 100, { kills: 9 }), player(4, 1, 1, 50, { kills: 4 })], 0);
+    assert.equal(sortWarView(view, 'score'), view);
+    const byKills = sortWarView(view, 'kills');
+    // 2 and 3 both have 9 kills: 2 has more points, so 2 is 1st and 3 is 2nd
+    assert.deepEqual(byKills.rows.map((p) => [p.id, p.rank]), [[2, 1], [3, 2], [4, 3], [1, 4]]);
+    assert.deepEqual(byKills.top.map((p) => p.id), [2, 3, 4]);
+    assert.deepEqual(byKills.rest.map((p) => p.id), [1]);
+    // lowest first, and the side card values are untouched
+    assert.deepEqual(sortWarView(view, 'kills', false).rows.map((p) => p.id), [1, 4, 2, 3]);
+    // the same stat and the same points still share a rank
+    const tied = classView([player(1, 1, 0, 100, { kills: 0 }), player(2, 1, 0, 100, { kills: 0 }), player(3, 1, 0, 50, { kills: 0 })], 0);
+    assert.deepEqual(sortWarView(tied, 'kills').rows.map((p) => [p.id, p.rank]), [[1, 1], [2, 1], [3, 3]]);
+    assert.equal(byKills.highest, view.highest);
+    // the original view keeps its points ranks
+    assert.deepEqual(view.rows.map((p) => p.rank), [1, 2, 3, 4]);
 });

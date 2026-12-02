@@ -10,6 +10,18 @@
         'support' => ['bi-heart-pulse-fill', 'text-war-support', 'text-war-support'],
         'tanking' => ['bi-shield-fill', 'text-war-tanking', 'text-war-support'],
     ];
+    // performance in this war: icon, colour
+    $perfStats = [
+        'score_share' => ['bi-trophy-fill', 'text-war-gold'],
+        'support_share' => ['bi-heart-pulse-fill', 'text-war-support'],
+        'kda' => ['bi-lightning-charge-fill', 'text-war-kills'],
+        'kill_share' => ['bi-bullseye', 'text-war-assists'],
+        'tank_death' => ['bi-shield-fill-check', 'text-war-tanking'],
+        'score_death' => ['bi-gem', 'text-war-gold'],
+        'attack_share' => ['bi-pie-chart-fill', 'text-war-attack'],
+    ];
+    $tip = fn (string $stat) => 'x-on:pointerenter="$event.pointerType === \'mouse\' && tipShow($el, p, \''.$stat.'\')" x-on:pointerleave="$event.pointerType === \'mouse\' && tipHide()" x-on:click.stop="tipTap($event, $el, p, \''.$stat.'\')"';
+    $tipLine = 'cursor-help underline decoration-gray-500 decoration-dotted underline-offset-4';
 @endphp
 <div class="relative flex flex-wrap items-center gap-3 overflow-hidden md:flex-nowrap rounded-xl border-s-3 bg-war-row ps-3 pe-4 ltr:bg-linear-to-r rtl:bg-linear-to-l via-75% to-transparent {{ $big ? 'h-full min-h-28 py-4' : 'min-h-19 py-1.5' }}"
     :class="[style(p.faction).border, ...style(p.faction).tint.split(' ')]">
@@ -38,11 +50,23 @@
     </span>
 
     {{-- stats spread over the free space from xl and up, smaller screens use the icon stats below --}}
-    <span class="hidden min-w-0 flex-1 grid-cols-7 text-center xl:grid">
+    <span x-show="mode === 'basic'" class="hidden min-w-0 flex-1 grid-cols-7 text-center xl:grid">
         @foreach (['kills' => 'text-white', 'deaths' => 'text-white', 'assists' => 'text-white', 'bases' => 'text-white', 'offense' => 'text-war-attack', 'support' => 'text-war-support', 'tanking' => 'text-war-support'] as $stat => $colour)
-            <span class="min-w-0" :class="gold(p, '{{ $stat }}') && 'text-war-gold text-shadow-gold'">
+            <span class="min-w-0 rounded-md" :class="[gold(p, '{{ $stat }}') && 'text-war-gold text-shadow-gold', key === '{{ $stat }}' && 'bg-war-gold/10']">
                 <span class="block leading-tight font-bold {{ $big ? 'text-lg' : 'text-xl' }}" :class="! gold(p, '{{ $stat }}') && '{{ $colour }}'" x-text="p.{{ $stat }}"></span>
                 <span class="block text-xxs leading-tight font-bold text-balance uppercase" :class="! gold(p, '{{ $stat }}') && 'text-gray-300'">{{ __("war.stats.{$stat}") }}</span>
+            </span>
+        @endforeach
+    </span>
+
+    {{-- performance in this war: same 7 slots, a tooltip shows what each is made of --}}
+    <span x-show="mode === 'advanced'" class="hidden min-w-0 flex-1 grid-cols-7 text-center xl:grid">
+        @foreach ($perfStats as $stat => [$icon, $colour])
+            <span class="min-w-0 rounded-md" :class="[gold(p, '{{ $stat }}') && 'text-war-gold text-shadow-gold', key === '{{ $stat }}' && 'bg-war-gold/10']">
+                <span class="block leading-tight font-bold {{ $big ? 'text-lg' : 'text-xl' }}" :class="! gold(p, '{{ $stat }}') && '{{ $colour }}'">
+                    <span class="{{ $tipLine }}" x-text="value(p, '{{ $stat }}')" {!! $tip($stat) !!}></span>
+                </span>
+                <span class="block text-xxs leading-tight font-bold text-balance uppercase" :class="! gold(p, '{{ $stat }}') && 'text-gray-300'">{{ __("war.week.adv.{$stat}") }}</span>
             </span>
         @endforeach
     </span>
@@ -62,12 +86,21 @@
         </span>
     </span>
 
-    <span class="grid basis-full grid-cols-7 gap-1 border-t border-war-line/60 pt-2 text-center md:flex-1 md:basis-auto md:border-t-0 md:pt-0 xl:hidden">
+    <span x-show="mode === 'basic'" class="grid basis-full grid-cols-7 gap-1 border-t border-war-line/60 pt-2 text-center md:flex-1 md:basis-auto md:border-t-0 md:pt-0 xl:hidden">
         @foreach ($phoneStats as $stat => [$icon, $iconColour, $numberColour])
-            <span class="flex flex-col items-center gap-0.5" title="{{ __("war.stats.{$stat}") }}">
+            <span class="flex flex-col items-center gap-0.5 rounded-md" :class="key === '{{ $stat }}' && 'bg-war-gold/10'" title="{{ __("war.stats.{$stat}") }}">
                 @svg($icon, "size-3.5 {$iconColour}", ['aria-hidden' => 'true'])
                 <span class="text-sm font-bold" :class="gold(p, '{{ $stat }}') ? 'text-war-gold text-shadow-gold' : '{{ $numberColour }}'" x-text="p.{{ $stat }}"></span>
                 <span class="sr-only">{{ __("war.stats.{$stat}") }}</span>
+            </span>
+        @endforeach
+    </span>
+    <span x-show="mode === 'advanced'" class="grid basis-full grid-cols-7 gap-1 border-t border-war-line/60 pt-2 text-center md:flex-1 md:basis-auto md:border-t-0 md:pt-0 xl:hidden">
+        @foreach ($perfStats as $stat => [$icon, $colour])
+            <span class="flex flex-col items-center gap-0.5 rounded-md" :class="key === '{{ $stat }}' && 'bg-war-gold/10'" title="{{ __("war.week.adv.{$stat}") }}">
+                @svg($icon, "size-3.5 {$colour}", ['aria-hidden' => 'true'])
+                <span class="text-sm font-bold {{ $tipLine }}" :class="gold(p, '{{ $stat }}') ? 'text-war-gold text-shadow-gold' : '{{ $colour }}'" x-text="value(p, '{{ $stat }}')" {!! $tip($stat) !!}></span>
+                <span class="sr-only">{{ __("war.week.adv.{$stat}") }}</span>
             </span>
         @endforeach
     </span>

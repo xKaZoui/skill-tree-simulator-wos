@@ -2,6 +2,9 @@
 
 export const STATS = ['score', 'offense', 'support', 'kills', 'assists', 'deaths', 'bases', 'tanking'];
 export const CLASSES = [1, 2, 3];
+// performance in one war (the row stats in that mode) and the ones with a side card
+export const WAR_PERFORMANCE = ['score_share', 'support_share', 'kda', 'kill_share', 'tank_death', 'score_death', 'attack_share'];
+export const PERFORMANCE_CARDS = ['score_share', 'support_share', 'kda', 'kill_share', 'tank_death', 'score_death'];
 
 // Tailwind classes for each faction: 0 = light, 1 = dark, 2 = chaos
 export const FACTION_STYLE = {
@@ -21,8 +24,8 @@ export function ranks(players, stat = 'score') {
 }
 
 // Highest value of each stat and everyone who has it
-export function highest(players) {
-    return Object.fromEntries(STATS.map((stat) => {
+export function highest(players, stats = STATS) {
+    return Object.fromEntries(stats.map((stat) => {
         const value = Math.max(0, ...players.map((p) => p[stat]));
         return [stat, { value, ids: value > 0 ? players.filter((p) => p[stat] === value).map((p) => p.id) : [] }];
     }));
@@ -45,7 +48,8 @@ export function classView(players, cls) {
         rows,
         top: rows.slice(0, 3),
         rest: rows.slice(3),
-        highest: highest(list),
+        // performance cards only count players with at least 1% of their faction's points (not someone who barely played)
+        highest: { ...highest(list), ...highest(list.filter((p) => p.score_share >= 1), PERFORMANCE_CARDS) },
         max: Math.max(1, ...list.map((p) => p.score)),
     };
 }
@@ -73,13 +77,83 @@ export function digits(rank) {
     return String(rank).split('');
 }
 
-export function warPage(payload) {
-    const players = payload.players;
+// Each player's performance in one war, against their faction's totals in it (0 deaths counts as 1)
+export function warPerformance(players) {
+    const teams = new Map();
+    for (const p of players) {
+        const team = teams.get(p.faction) ?? { score: 0, support: 0, kills: 0 };
+        team.score += p.score;
+        team.support += p.support;
+        team.kills += p.kills;
+        teams.set(p.faction, team);
+    }
+    const share = (part, whole) => (whole > 0 ? (100 * part) / whole : 0);
+    return players.map((p) => {
+        const team = teams.get(p.faction);
+        const lives = Math.max(1, p.deaths);
+        return {
+            ...p,
+            team_score: team.score,
+            team_support: team.support,
+            team_kills: team.kills,
+            score_share: share(p.score, team.score),
+            support_share: share(p.support, team.support),
+            kda: (p.kills + p.assists) / lives,
+            kill_share: share(p.kills + p.assists, team.kills),
+            tank_death: p.tanking / lives,
+            score_death: p.score / lives,
+            attack_share: Math.round(share(p.offense, p.score)),
+        };
+    });
+}
+
+// The breakdown tooltip: hover with a mouse, tap on phones (shared by the war page and the weekly table)
+export function tooltip(details, minWars) {
+    return {
+        tip: { text: '', x: 0, y: 0 },
+        tipEl: null,
+        tipShow(el, row, key) {
+            const text = statDetail(row, key, details, minWars);
+            if (!text) return;
+            const box = el.getBoundingClientRect();
+            this.tip = { text, x: Math.min(Math.max(box.left + box.width / 2, 140), window.innerWidth - 140), y: box.top - 6 };
+            this.tipEl = el;
+        },
+        tipHide() {
+            this.tip.text = '';
+            this.tipEl = null;
+        },
+        tipTap(event, el, row, key) {
+            if (event.pointerType === 'mouse') return;
+            if (this.tipEl === el) this.tipHide();
+            else this.tipShow(el, row, key);
+        },
+    };
+}
+
+// A class view sorted by another stat: rows in that order, the rank digits follow it, top 3 / rest split again
+// A tie on that stat is broken by points (only the same stat and the same points share a rank)
+export function sortWarView(view, key, desc = true) {
+    if (key === 'score' && desc) return view;
+    const order = (a, b) => (desc ? b[key] - a[key] : a[key] - b[key]) || b.score - a.score;
+    const rows = [...view.rows].sort(order).map((row, i, list) => ({ ...row, rank: 1 + list.filter((other) => order(other, row) < 0).length }));
+    return { ...view, rows, top: rows.slice(0, 3), rest: rows.slice(3) };
+}
+
+export function warPage(payload, details = {}) {
+    const players = warPerformance(payload.players);
     const views = Object.fromEntries([0, ...CLASSES].map((c) => [c, classView(players, c)]));
     const overall = new Map(views[0].rows.map((p) => [p.id, p.rank]));
     const mvps = mvp(players, payload.winner);
+    const sorted = new Map();
 
     return {
+        ...tooltip(details, 0),
+        // stats (default) or performance in the rows and side cards
+        mode: 'basic',
+        // sort of the list (points by default), the MVP ribbon follows the player wherever they land
+        key: 'score',
+        desc: true,
         cls: 0,
         showBest: false,
         sections: typeof location !== 'undefined' && location.hash === '#guilds',
@@ -90,7 +164,18 @@ export function warPage(payload) {
         overallMax: views[0].max,
 
         get view() {
-            return views[this.cls];
+            const id = `${this.cls}-${this.key}-${this.desc}`;
+            if (!sorted.has(id)) sorted.set(id, sortWarView(views[this.cls], this.key, this.desc));
+            return sorted.get(id);
+        },
+        sort(column) {
+            this.desc = this.key === column ? !this.desc : column !== 'deaths';
+            this.key = column;
+        },
+        // a stat of the other mode isn't on screen anymore: back to points
+        setMode(mode) {
+            this.mode = mode;
+            if (this.key !== 'score' && (mode === 'basic') !== STATS.includes(this.key)) Object.assign(this, { key: 'score', desc: true });
         },
         count(c) {
             return c ? players.filter((p) => p.cls === c).length : players.length;
@@ -102,7 +187,14 @@ export function warPage(payload) {
             return mvps.includes(p.id);
         },
         gold(p, stat) {
-            return this.view.highest[stat].ids.includes(p.id);
+            return this.view.highest[stat]?.ids.includes(p.id) ?? false;
+        },
+        value(p, stat) {
+            return STATS.includes(stat) ? this.number(p[stat]) : formatStat(p[stat], stat);
+        },
+        cardValue(stat) {
+            const value = this.view.highest[stat].value;
+            return STATS.includes(stat) ? this.number(value) : formatStat(value, stat);
         },
         holders(stat) {
             const ids = this.view.highest[stat].ids;
@@ -212,25 +304,7 @@ export function statDetail(row, key, texts, minWars = 3) {
 // The week's players: faction and class filters, rank by any column, top 10 until "show all"
 export function weekPlayers(rows, limit = 10, details = {}, minWars = 3) {
     return {
-        // the breakdown tooltip: hover with a mouse, tap on phones
-        tip: { text: '', x: 0, y: 0 },
-        tipEl: null,
-        tipShow(el, row, key) {
-            const text = statDetail(row, key, details, minWars);
-            if (!text) return;
-            const box = el.getBoundingClientRect();
-            this.tip = { text, x: Math.min(Math.max(box.left + box.width / 2, 140), window.innerWidth - 140), y: box.top - 6 };
-            this.tipEl = el;
-        },
-        tipHide() {
-            this.tip.text = '';
-            this.tipEl = null;
-        },
-        tipTap(event, el, row, key) {
-            if (event.pointerType === 'mouse') return;
-            if (this.tipEl === el) this.tipHide();
-            else this.tipShow(el, row, key);
-        },
+        ...tooltip(details, minWars),
         // advanced or basic stats, each ranked by its first column at first
         mode: 'advanced',
         key: 'score_share',

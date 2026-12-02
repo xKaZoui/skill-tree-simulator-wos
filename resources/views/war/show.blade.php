@@ -8,14 +8,28 @@
         'deaths' => ['bi-emoji-dizzy-fill', 'text-war-deaths'],
         'bases' => ['bi-flag-fill', 'text-war-bases'],
         'tanking' => ['bi-shield-fill', 'text-war-tanking'],
+        'score_share' => ['bi-trophy-fill', 'text-war-gold'],
+        'support_share' => ['bi-heart-pulse-fill', 'text-war-support'],
+        'kda' => ['bi-lightning-charge-fill', 'text-war-kills'],
+        'kill_share' => ['bi-bullseye', 'text-war-assists'],
+        'tank_death' => ['bi-shield-fill-check', 'text-war-tanking'],
+        'score_death' => ['bi-gem', 'text-war-gold'],
+        'attack_share' => ['bi-pie-chart-fill', 'text-war-attack'],
     ];
+    // sort chips of each mode (same order as the row stats)
+    $sortBasic = collect(['kills', 'deaths', 'assists', 'bases', 'offense', 'support', 'tanking'])->mapWithKeys(fn ($s) => [$s => ['basic', __("war.short.{$s}")]])->all();
+    $sortPerf = collect(['score_share', 'support_share', 'kda', 'kill_share', 'tank_death', 'score_death', 'attack_share'])->mapWithKeys(fn ($s) => [$s => ['advanced', __("war.week.adv.{$s}")]])->all();
+    // side cards: stats mode 4 + 4, performance mode 3 + 3
+    $cards = ['basic' => [['score', 'offense', 'support', 'kills'], ['assists', 'deaths', 'bases', 'tanking']], 'advanced' => [['score_share', 'support_share', 'kda'], ['kill_share', 'tank_death', 'score_death']]];
     $factionText = ['text-faction-light', 'text-faction-dark', 'text-faction-chaos'];
     $currentDay = $days->first(fn ($day) => $day['wars']->contains('current', true))['key'];
     $chip = 'inline-flex items-center gap-2 rounded-full border px-4 py-2 whitespace-nowrap';
 @endphp
 <x-layouts.app :title="$title" :page-description="__('war.description')" :noindex="! \App\Models\War::PUBLIC">
     <div class="mx-auto max-w-war space-y-4 px-4 pb-6 font-estedad text-white" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}"
-        x-data="warPage(@js($payload))">
+        x-data="warPage(@js($payload), @js(__('war.week.detail')))" x-on:click.window="tipHide()" x-on:scroll.window.passive="tipHide()">
+        <div x-show="tip.text" x-cloak role="tooltip" class="pointer-events-none fixed z-50 max-w-64 -translate-x-1/2 -translate-y-full rounded-lg border border-war-line bg-war-row px-2.5 py-1.5 text-center text-xs font-bold text-white shadow-lg"
+            :style="{ left: tip.x + 'px', top: tip.y + 'px' }" x-text="tip.text"></div>
 
         {{-- Toolbar --}}
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -197,6 +211,30 @@
                 {{ __('war.best_per_class') }}
                 <x-bi-chevron-down class="size-3 duration-200" ::class="showBest && 'rotate-180'" aria-hidden="true" />
             </button>
+            {{-- stats (default) or performance --}}
+            <div class="ms-auto inline-flex rounded-xl bg-war-panel p-1 text-sm font-bold">
+                @foreach (['advanced', 'basic'] as $mode)
+                    <button type="button" x-on:click="setMode('{{ $mode }}')" :aria-pressed="mode === '{{ $mode }}'" class="cursor-pointer rounded-lg px-3 py-1"
+                        :class="mode === '{{ $mode }}' ? 'bg-war-gold text-black' : 'text-gray-300 hover:text-white'">{{ __("war.week.{$mode}") }}</button>
+                @endforeach
+            </div>
+        </div>
+
+        {{-- sort the list by any stat of the mode on screen (the rank digits follow, the side cards don't change) --}}
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+            <span class="shrink-0 text-xs text-gray-400">{{ __('war.week.sort_by') }}</span>
+            @foreach (['score' => [null, __('war.short.score')]] + $sortBasic + $sortPerf as $stat => [$modeOf, $label])
+                {{-- hover: how a performance stat is worked out, or the full name of a stat --}}
+                <button type="button" x-on:click="sort('{{ $stat }}')" :aria-pressed="key === '{{ $stat }}'"
+                    title="{{ $modeOf === 'advanced' ? __("war.week.adv_hint.{$stat}") : __("war.stats.{$stat}") }}"
+                    @if ($modeOf) x-show="mode === '{{ $modeOf }}'" @endif
+                    class="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold whitespace-nowrap"
+                    :class="key === '{{ $stat }}' ? 'border-war-gold text-war-gold' : 'border-war-line text-gray-300 hover:text-white'">
+                    @svg($icons[$stat][0], "size-3 {$icons[$stat][1]}", ['aria-hidden' => 'true'])
+                    {{ $label }}
+                    <x-bi-caret-down-fill x-show="key === '{{ $stat }}'" class="size-2.5 duration-200" ::class="! desc && 'rotate-180'" aria-hidden="true" />
+                </button>
+            @endforeach
         </div>
 
         {{-- Best warrior, archer and mage filters --}}
@@ -208,21 +246,25 @@
 
         {{-- Side cards --}}
         <div class="grid gap-x-3 gap-y-2 xl:grid-cols-war-top">
-            <div class="order-2 grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4 xl:order-1 xl:grid-cols-1">
-                @foreach (['score', 'offense', 'support', 'kills'] as $stat)
-                    @include('war.partials.card', ['stat' => $stat, 'icon' => $icons[$stat]])
-                @endforeach
-            </div>
+            @foreach ($cards as $mode => [$side])
+                <div x-show="mode === '{{ $mode }}'" class="order-2 grid grid-cols-2 gap-x-3 gap-y-2 xl:order-1 xl:grid-cols-1 {{ count($side) === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3' }}">
+                    @foreach ($side as $stat)
+                        @include('war.partials.card', ['stat' => $stat, 'icon' => $icons[$stat]])
+                    @endforeach
+                </div>
+            @endforeach
             <div class="order-1 grid min-w-0 gap-2 xl:order-2">
                 <template x-for="p in view.top" :key="p.id">
                     @include('war.partials.row', ['big' => true])
                 </template>
             </div>
-            <div class="order-3 grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4 xl:grid-cols-1">
-                @foreach (['assists', 'deaths', 'bases', 'tanking'] as $stat)
-                    @include('war.partials.card', ['stat' => $stat, 'icon' => $icons[$stat]])
-                @endforeach
-            </div>
+            @foreach ($cards as $mode => [, $side])
+                <div x-show="mode === '{{ $mode }}'" class="order-3 grid grid-cols-2 gap-x-3 gap-y-2 xl:grid-cols-1 {{ count($side) === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3' }}">
+                    @foreach ($side as $stat)
+                        @include('war.partials.card', ['stat' => $stat, 'icon' => $icons[$stat]])
+                    @endforeach
+                </div>
+            @endforeach
         </div>
 
         {{-- Rest of the list from 4 down --}}

@@ -18,5 +18,15 @@
             :class="holderFactions('{{ $stat }}').length > 1 ? ['text-base', style(h.faction).text] : 'text-lg'" x-text="h.name"></a>
     </template>
     <span x-show="holders('{{ $stat }}').length === 0" class="relative text-lg text-gray-500">-</span>
-    <span class="relative text-sm font-bold {{ $icon[1] }}" x-text="number(view.highest.{{ $stat }}.value)"></span>
+    @if (in_array($stat, ['score', 'offense', 'support', 'kills', 'assists', 'deaths', 'bases', 'tanking']))
+        <span class="relative text-sm font-bold {{ $icon[1] }}" x-text="cardValue('{{ $stat }}')"></span>
+    @else
+        {{-- performance card: the breakdown of the (first) holder on hover / tap --}}
+        <span class="relative text-sm font-bold {{ $icon[1] }}">
+            <span class="cursor-help underline decoration-gray-500 decoration-dotted underline-offset-4" x-text="cardValue('{{ $stat }}')"
+                x-on:pointerenter="$event.pointerType === 'mouse' && holders('{{ $stat }}').length && tipShow($el, holders('{{ $stat }}')[0], '{{ $stat }}')"
+                x-on:pointerleave="$event.pointerType === 'mouse' && tipHide()"
+                x-on:click.stop="holders('{{ $stat }}').length && tipTap($event, $el, holders('{{ $stat }}')[0], '{{ $stat }}')"></span>
+        </span>
+    @endif
 </div>
