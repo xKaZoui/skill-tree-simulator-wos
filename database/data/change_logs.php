@@ -355,4 +355,17 @@ return [
         'created_at' => '2026-11-14 12:00:00',
         'updated_at' => '2026-11-14 12:00:00',
     ],
+    [
+        'id' => 26,
+        'dt' => '2025-03-03',
+        'cl' => 'warrior',
+        'skill_id' => 54,
+        'description' => ['ar' => 'تقليل فرصة اكتشافك عند الحركة', 'en' => 'Reduced chance of being detected while moving'],
+        'first_part' => '15%',
+        'second_part' => '60%',
+        'is_up' => true,
+        'is_buff' => true,
+        'created_at' => '2026-12-03 12:00:00',
+        'updated_at' => '2026-12-03 12:00:00',
+    ],
 ];
